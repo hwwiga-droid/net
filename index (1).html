@@ -1,0 +1,896 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>سنجش هوشمند شبکه | Network Speed & Security Analyzer</title>
+<meta name="description" content="تست سرعت اینترنت، اطلاعات کامل دستگاه و شبکه، و بررسی نشت IP/DNS و شناسایی VPN/پروکسی" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@100..900&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --bg:#05070f;
+    --panel:rgba(255,255,255,.045);
+    --panel-2:rgba(255,255,255,.03);
+    --border:rgba(255,255,255,.09);
+    --border-strong:rgba(255,255,255,.16);
+    --text:#eaf0ff;
+    --muted:#8b95b8;
+    --muted-2:#5d678c;
+    --cyan:#22e3ff;
+    --blue:#3b6bff;
+    --purple:#b061ff;
+    --pink:#ff5db1;
+    --green:#1fe0a4;
+    --teal:#19d3c5;
+    --yellow:#ffd23f;
+    --red:#ff4d6d;
+    --orange:#ff9f43;
+    --radius:22px;
+    --shadow:0 30px 80px -30px rgba(0,0,0,.7);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    font-family:'Vazirmatn',system-ui,sans-serif;
+    background:var(--bg);
+    color:var(--text);
+    min-height:100vh;
+    overflow-x:hidden;
+    line-height:1.65;
+    -webkit-font-smoothing:antialiased;
+    position:relative;
+  }
+  /* ===== Background ===== */
+  .bg-canvas{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.5}
+  .bg-blobs{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;filter:blur(80px);opacity:.45}
+  .blob{position:absolute;border-radius:50%;mix-blend-mode:screen;animation:float 20s ease-in-out infinite}
+  .blob.b1{width:46vw;height:46vw;left:-10vw;top:-12vw;background:radial-gradient(circle,#1b5bff,transparent 65%)}
+  .blob.b2{width:40vw;height:40vw;right:-8vw;top:6vh;background:radial-gradient(circle,#b061ff,transparent 65%);animation-delay:-7s}
+  .blob.b3{width:38vw;height:38vw;left:20vw;bottom:-14vw;background:radial-gradient(circle,#19d3c5,transparent 65%);animation-delay:-14s}
+  @keyframes float{0%,100%{transform:translate(0,0) scale(1)}33%{transform:translate(4vw,5vh) scale(1.08)}66%{transform:translate(-3vw,-3vh) scale(.95)}}
+  .grid-overlay{position:fixed;inset:0;z-index:0;pointer-events:none;
+    background-image:linear-gradient(rgba(255,255,255,.022) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.022) 1px,transparent 1px);
+    background-size:54px 54px;mask-image:radial-gradient(circle at 50% 30%,black,transparent 78%);
+    -webkit-mask-image:radial-gradient(circle at 50% 30%,black,transparent 78%)}
+  .vignette{position:fixed;inset:0;z-index:0;pointer-events:none;background:radial-gradient(ellipse at 50% -10%,transparent 40%,rgba(0,0,0,.6) 100%)}
+
+  .wrap{position:relative;z-index:2;max-width:1240px;margin:0 auto;padding:26px clamp(14px,4vw,40px) 70px}
+
+  /* ===== Header ===== */
+  header{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;margin-bottom:34px}
+  .brand{display:flex;align-items:center;gap:14px}
+  .logo{width:50px;height:50px;flex:none;filter:drop-shadow(0 0 14px rgba(34,227,255,.5))}
+  .brand h1{font-size:clamp(1.05rem,2.4vw,1.35rem);font-weight:800;letter-spacing:-.3px}
+  .brand p{font-size:.74rem;color:var(--muted);font-weight:500;margin-top:1px}
+  .clock{display:flex;align-items:center;gap:10px;padding:9px 16px;border-radius:40px;background:var(--panel);border:1px solid var(--border);font-variant-numeric:tabular-nums;font-size:.82rem;color:var(--muted)}
+  .clock .dot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 10px var(--green);animation:pulse 2s infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+
+  /* ===== Hero ===== */
+  .hero{text-align:center;padding:8px 0 18px}
+  .hero .eyebrow{display:inline-flex;align-items:center;gap:8px;padding:6px 16px;border-radius:30px;background:linear-gradient(90deg,rgba(34,227,255,.12),rgba(176,97,255,.12));border:1px solid var(--border-strong);font-size:.76rem;color:var(--cyan);font-weight:600;margin-bottom:18px}
+  .hero h2{font-size:clamp(1.7rem,5vw,2.9rem);font-weight:900;line-height:1.25;letter-spacing:-1px}
+  .hero h2 .grad{background:linear-gradient(100deg,var(--cyan),var(--purple) 60%,var(--pink));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+  .hero p{color:var(--muted);max-width:640px;margin:14px auto 0;font-size:.96rem}
+
+  /* ===== Gauges ===== */
+  .gauges{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(14px,2.4vw,30px);margin:34px 0 14px}
+  .gauge-card{background:linear-gradient(160deg,var(--panel),var(--panel-2));border:1px solid var(--border);border-radius:var(--radius);padding:22px 16px 18px;position:relative;overflow:hidden;backdrop-filter:blur(14px);box-shadow:var(--shadow)}
+  .gauge-card::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 50% 0%,var(--glow,rgba(34,227,255,.18)),transparent 60%);opacity:.7;pointer-events:none}
+  .gauge-card.g-dl{--glow:rgba(34,227,255,.20)}
+  .gauge-card.g-ul{--glow:rgba(176,97,255,.20)}
+  .gauge-card.g-pg{--glow:rgba(31,224,164,.20)}
+  .gauge-head{display:flex;align-items:center;justify-content:center;gap:9px;margin-bottom:6px;position:relative;z-index:2}
+  .gauge-head .ic{width:22px;height:22px;display:grid;place-items:center;color:var(--accent)}
+  .gauge-head h3{font-size:.95rem;font-weight:700}
+  .gauge-card.g-dl{--accent:var(--cyan)}
+  .gauge-card.g-ul{--accent:var(--purple)}
+  .gauge-card.g-pg{--accent:var(--green)}
+  .gauge-stage{position:relative;aspect-ratio:1/1;width:100%;max-width:290px;margin:0 auto}
+  .gauge-stage svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+  .gauge-readout{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none}
+  .gauge-readout .val{font-size:clamp(1.9rem,6.5vw,2.8rem);font-weight:900;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-1px}
+  .gauge-readout .unit{font-size:.78rem;color:var(--muted);margin-top:6px;font-weight:600}
+  .gauge-readout .grade{font-size:.66rem;color:var(--muted);margin-top:9px;font-weight:600;letter-spacing:.3px}
+  .gauge-card.g-dl .val{color:#bff6ff;text-shadow:0 0 24px rgba(34,227,255,.5)}
+  .gauge-card.g-ul .val{color:#f0d6ff;text-shadow:0 0 24px rgba(176,97,255,.5)}
+  .gauge-card.g-pg .val{color:#c8ffe9;text-shadow:0 0 24px rgba(31,224,164,.5)}
+
+  /* ===== Control / status ===== */
+  .control{display:flex;flex-direction:column;align-items:center;gap:14px;margin:14px 0 22px}
+  .start-btn{position:relative;width:148px;height:148px;border-radius:50%;border:none;cursor:pointer;background:none;display:grid;place-items:center;transition:transform .25s}
+  .start-btn:disabled{cursor:not-allowed}
+  .start-btn .ring{position:absolute;inset:0;border-radius:50%}
+  .start-btn .ring.r1{background:conic-gradient(from 0deg,var(--cyan),var(--purple),var(--pink),var(--cyan));animation:spin 6s linear infinite;filter:blur(2px);opacity:.95}
+  .start-btn .ring.r2{inset:8px;background:radial-gradient(circle at 50% 35%,#101a36,#070a16 70%);border:1px solid var(--border-strong)}
+  .start-btn .ring.r3{inset:8px;border-radius:50%;box-shadow:0 0 40px rgba(34,227,255,.35) inset}
+  .start-btn .label{position:relative;z-index:3;display:flex;flex-direction:column;align-items:center;gap:4px;color:#eaf0ff}
+  .start-btn .label svg{width:38px;height:38px;color:var(--cyan);filter:drop-shadow(0 0 10px var(--cyan))}
+  .start-btn .label span{font-size:.92rem;font-weight:800;letter-spacing:.5px}
+  .start-btn:hover:not(:disabled){transform:scale(1.04)}
+  .start-btn:active:not(:disabled){transform:scale(.98)}
+  .start-btn.testing .ring.r1{animation-duration:1.1s}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .status{min-height:24px;font-size:.92rem;color:var(--muted);display:flex;align-items:center;gap:9px;text-align:center}
+  .status .ld{width:15px;height:15px;border:2px solid rgba(255,255,255,.15);border-top-color:var(--cyan);border-radius:50%;animation:spin .8s linear infinite;display:none}
+  .status.busy .ld{display:inline-block}
+  .status.busy{color:var(--text)}
+  .progress{height:3px;width:min(420px,80vw);margin:6px auto 0;border-radius:3px;background:rgba(255,255,255,.07);overflow:hidden;opacity:0;transition:opacity .3s}
+  .progress.show{opacity:1}
+  .progress i{display:block;height:100%;width:40%;background:linear-gradient(90deg,transparent,var(--cyan),var(--purple),transparent);animation:shimmer 1.2s linear infinite}
+  @keyframes shimmer{0%{transform:translateX(120%)}100%{transform:translateX(-220%)}}
+
+  /* ===== Live speed chart ===== */
+  .chart-card{background:linear-gradient(160deg,var(--panel),var(--panel-2));border:1px solid var(--border);border-radius:var(--radius);padding:18px;backdrop-filter:blur(14px);margin:18px 0 0;box-shadow:var(--shadow)}
+  .chart-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+  .chart-head .ttl{display:flex;align-items:center;gap:9px;font-weight:800;font-size:.95rem}
+  .chart-head .ttl svg{width:18px;height:18px;color:var(--cyan)}
+  .legend{display:flex;gap:14px;flex-wrap:wrap}
+  .legend span{display:inline-flex;align-items:center;gap:6px;font-size:.74rem;color:var(--muted);font-weight:600}
+  .legend i{width:10px;height:10px;border-radius:3px;display:inline-block}
+  .chart-wrap{position:relative;width:100%;height:170px}
+  .chart-wrap canvas{width:100%;height:100%;display:block}
+
+  /* ===== Section headings ===== */
+  .sec{margin-top:42px}
+  .sec-title{display:flex;align-items:center;gap:12px;margin-bottom:18px;font-size:1.05rem;font-weight:800}
+  .sec-title .bar{width:5px;height:22px;border-radius:4px;background:linear-gradient(var(--cyan),var(--purple))}
+  .sec-title small{color:var(--muted);font-weight:500;font-size:.78rem;margin-right:auto}
+
+  /* ===== Quality summary ===== */
+  .quality{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px}
+  .qcard{background:linear-gradient(160deg,var(--panel),var(--panel-2));border:1px solid var(--border);border-radius:16px;padding:16px;text-align:center;backdrop-filter:blur(12px)}
+  .qcard .lbl{font-size:.74rem;color:var(--muted);font-weight:600;margin-bottom:6px}
+  .qcard .num{font-size:1.6rem;font-weight:900;font-variant-numeric:tabular-nums;letter-spacing:-.5px}
+  .qcard .sub{font-size:.72rem;color:var(--muted);margin-top:3px}
+  .qgrade{grid-column:span 1;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .qgrade .badge{width:74px;height:74px;border-radius:50%;display:grid;place-items:center;font-size:2.1rem;font-weight:900;border:3px solid var(--cyan);color:var(--cyan);box-shadow:0 0 30px rgba(34,227,255,.35);transition:all .4s}
+  .qgrade .badge.g-bad{border-color:var(--red);color:var(--red);box-shadow:0 0 30px rgba(255,77,109,.35)}
+  .qgrade .badge.g-warn{border-color:var(--yellow);color:var(--yellow);box-shadow:0 0 30px rgba(255,210,63,.35)}
+  .qgrade .badge.g-ok{border-color:var(--green);color:var(--green);box-shadow:0 0 30px rgba(31,224,164,.35)}
+
+  /* ===== Cards grid ===== */
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:14px}
+  .info{background:linear-gradient(160deg,var(--panel),var(--panel-2));border:1px solid var(--border);border-radius:16px;padding:15px 16px;backdrop-filter:blur(12px);transition:transform .25s,border-color .25s;position:relative;overflow:hidden}
+  .info:hover{transform:translateY(-3px);border-color:var(--border-strong)}
+  .info .k{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:.76rem;font-weight:600;margin-bottom:7px}
+  .info .k svg{width:15px;height:15px;color:var(--cyan)}
+  .info .v{font-size:1.02rem;font-weight:800;font-variant-numeric:tabular-nums;word-break:break-word;line-height:1.4}
+  .info .v.small{font-size:.86rem;font-weight:700}
+  .info .sub{font-size:.72rem;color:var(--muted);margin-top:3px}
+
+  /* ===== Leak / security cards ===== */
+  .leak-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px}
+  .leak{background:linear-gradient(160deg,var(--panel),var(--panel-2));border:1px solid var(--border);border-radius:18px;padding:18px;backdrop-filter:blur(12px);position:relative;overflow:hidden;transition:border-color .3s}
+  .leak .head{display:flex;align-items:center;gap:11px;margin-bottom:12px}
+  .leak .badge{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;flex:none;background:rgba(255,255,255,.06);border:1px solid var(--border)}
+  .leak .badge svg{width:19px;height:19px}
+  .leak h4{font-size:.92rem;font-weight:700}
+  .leak .desc{font-size:.76rem;color:var(--muted)}
+  .leak .state{margin-top:8px;display:inline-flex;align-items:center;gap:7px;padding:6px 13px;border-radius:30px;font-size:.78rem;font-weight:700;border:1px solid transparent}
+  .state.s-idle{background:rgba(141,150,184,.12);color:var(--muted);border-color:rgba(141,150,184,.2)}
+  .state.s-ok{background:rgba(31,224,164,.14);color:var(--green);border-color:rgba(31,224,164,.3)}
+  .state.s-warn{background:rgba(255,210,63,.14);color:var(--yellow);border-color:rgba(255,210,63,.3)}
+  .state.s-bad{background:rgba(255,77,109,.14);color:var(--red);border-color:rgba(255,77,109,.32)}
+  .state .dot{width:7px;height:7px;border-radius:50%;background:currentColor;box-shadow:0 0 8px currentColor}
+  .leak .detail{margin-top:12px;font-size:.8rem;color:var(--text);line-height:1.8}
+  .leak .detail .row{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px dashed rgba(255,255,255,.07)}
+  .leak .detail .row:last-child{border-bottom:none}
+  .leak .detail .row span:first-child{color:var(--muted)}
+  .leak .detail .row span:last-child{font-weight:700;text-align:left;font-variant-numeric:tabular-nums;max-width:60%;overflow-wrap:anywhere}
+  .leak ul{margin:8px 0 0 0;padding-right:18px;font-size:.8rem;color:var(--muted)}
+  .leak ul li{margin:3px 0}
+
+  .radar{position:absolute;top:14px;left:14px;width:60px;height:60px;border-radius:50%;border:1px solid rgba(255,255,255,.1);overflow:hidden;opacity:.45}
+  .radar::after{content:"";position:absolute;inset:0;background:conic-gradient(from 0deg,rgba(34,227,255,.5),transparent 30%);animation:spin 3s linear infinite;border-radius:50%}
+  .radar::before{content:"";position:absolute;inset:30%;border-radius:50%;border:1px solid rgba(255,255,255,.15)}
+
+  footer{margin-top:50px;text-align:center;color:var(--muted);font-size:.78rem;padding-top:22px;border-top:1px solid var(--border)}
+  footer a{color:var(--cyan);text-decoration:none}
+
+  .flag{font-size:1.3em;margin-left:4px}
+  .flash{animation:flash .5s}
+  @keyframes flash{0%{background:rgba(34,227,255,.12)}100%{background:transparent}}
+
+  @media (max-width:760px){
+    .gauges{grid-template-columns:1fr;max-width:330px;margin-left:auto;margin-right:auto}
+    .gauge-stage{max-width:230px}
+    header{justify-content:center;text-align:center}
+    .clock{display:none}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{animation-duration:.001ms !important;animation-iteration-count:1 !important}
+  }
+</style>
+</head>
+<body>
+<canvas class="bg-canvas" id="bgCanvas"></canvas>
+<div class="bg-blobs"><span class="blob b1"></span><span class="blob b2"></span><span class="blob b3"></span></div>
+<div class="grid-overlay"></div>
+<div class="vignette"></div>
+
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <svg class="logo" viewBox="0 0 48 48" fill="none">
+        <defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22e3ff"/><stop offset="1" stop-color="#b061ff"/></linearGradient></defs>
+        <circle cx="24" cy="24" r="21" stroke="url(#lg)" stroke-width="2.5" opacity=".35"/>
+        <circle cx="24" cy="24" r="14" stroke="url(#lg)" stroke-width="2.5" opacity=".6"/>
+        <path d="M24 12 L24 24 L33 29" stroke="url(#lg)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="24" cy="24" r="3" fill="#22e3ff"/>
+      </svg>
+      <div><h1>سنجش هوشمند شبکه</h1><p>Network Speed &amp; Security Analyzer</p></div>
+    </div>
+    <div class="clock"><span class="dot"></span><span id="clock">--:--:--</span></div>
+  </header>
+
+  <section class="hero">
+    <span class="eyebrow">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M13 2L3 14h7l-1 8 10-12h-7l1-8z" fill="currentColor"/></svg>
+      تست آنلاین و کاملاً بی‌درنگ
+    </span>
+    <h2>سرعت اینترنت و <span class="grad">امنیت شبکه</span><br/>خود را کشف کنید</h2>
+    <p>سرعت دانلود و آپلود، پینگ، نمودار زنده، اطلاعات کامل دستگاه و اتصال، و بررسی هوشمند نشت IP و DNS و شناسایی VPN/پروکسی — همه در یک نگاه.</p>
+  </section>
+
+  <div class="gauges">
+    <div class="gauge-card g-dl">
+      <div class="gauge-head"><span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M12 3v12m0 0l4-4m-4 4l-4-4M5 21h14" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><h3>سرعت دانلود</h3></div>
+      <div class="gauge-stage" id="stage-dl"></div>
+    </div>
+    <div class="gauge-card g-pg">
+      <div class="gauge-head"><span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M12 21a9 9 0 100-18 9 9 0 000 18z M3 12h4l2-5 3 9 2-4h7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><h3>پینگ و تاخیر</h3></div>
+      <div class="gauge-stage" id="stage-pg"></div>
+    </div>
+    <div class="gauge-card g-ul">
+      <div class="gauge-head"><span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M12 21V9m0 0l4 4m-4-4l-4 4M5 3h14" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><h3>سرعت آپلود</h3></div>
+      <div class="gauge-stage" id="stage-ul"></div>
+    </div>
+  </div>
+
+  <div class="control">
+    <button class="start-btn" id="startBtn" aria-label="شروع تست">
+      <span class="ring r1"></span><span class="ring r2"></span><span class="ring r3"></span>
+      <span class="label">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M12 3v9m0 0a6 6 0 100 0M12 3a3 3 0 100 9" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <span id="startLabel">شروع تست</span>
+      </span>
+    </button>
+    <div class="status" id="status"><span class="ld"></span><span id="statusText">برای شروع روی دکمه بزنید</span></div>
+    <div class="progress" id="progress"><i></i></div>
+  </div>
+
+  <div class="chart-card">
+    <div class="chart-head">
+      <div class="ttl"><svg viewBox="0 0 24 24" fill="none"><path d="M3 12h4l3-8 4 16 3-8h4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> نمودار زنده سرعت</div>
+      <div class="legend"><span><i style="background:#22e3ff"></i>دانلود</span><span><i style="background:#b061ff"></i>آپلود</span><span><i style="background:#1fe0a4"></i>پینگ</span></div>
+    </div>
+    <div class="chart-wrap"><canvas id="speedChart"></canvas></div>
+  </div>
+
+  <!-- ===== Quality summary ===== -->
+  <div class="sec" id="qualitySec" style="display:none">
+    <div class="sec-title"><span class="bar"></span> خلاصه و کیفیت اتصال <small>نتیجه‌ی نهایی تست</small></div>
+    <div class="quality">
+      <div class="qcard qgrade"><div class="badge" id="qg-badge">—</div><div class="sub" id="qg-label" style="margin-top:8px">نمره کیفیت</div></div>
+      <div class="qcard"><div class="lbl">دانلود</div><div class="num" id="q-dl" style="color:#bff6ff">—</div><div class="sub">Mbps</div></div>
+      <div class="qcard"><div class="lbl">آپلود</div><div class="num" id="q-ul" style="color:#f0d6ff">—</div><div class="sub">Mbps</div></div>
+      <div class="qcard"><div class="lbl">پینگ</div><div class="num" id="q-pg" style="color:#c8ffe9">—</div><div class="sub">میلی‌ثانیه</div></div>
+      <div class="qcard"><div class="lbl">نوسان (Jitter)</div><div class="num" id="q-jt">—</div><div class="sub">میلی‌ثانیه</div></div>
+      <div class="qcard"><div class="lbl">افت بسته</div><div class="num" id="q-loss">—</div><div class="sub">درصد</div></div>
+    </div>
+  </div>
+
+  <!-- ===== Live stats ===== -->
+  <div class="sec">
+    <div class="sec-title"><span class="bar"></span> آمار زنده اتصال <small>بر اساس مرورگر شما</small></div>
+    <div class="grid">
+      <div class="info"><div class="k"><svg viewBox="0 0 24 24" fill="none"><path d="M3 12h4l3-8 4 16 3-8h4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>نوسان (Jitter)</div><div class="v" id="st-jitter">— ms</div></div>
+      <div class="info"><div class="k"><svg viewBox="0 0 24 24" fill="none"><path d="M5 12a7 7 0 0114 0M2 9a11 11 0 0120 0" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>نوع اتصال</div><div class="v" id="st-etype">—</div></div>
+      <div class="info"><div class="k"><svg viewBox="0 0 24 24" fill="none"><path d="M12 13V3m0 0L8 7m4-4l4 4M4 15v4a2 2 0 002 2h12a2 2 0 002-2v-4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>سرعت تخمینی</div><div class="v" id="st-downlink">— Mbps</div></div>
+      <div class="info"><div class="k"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/><path d="M12 7v5l3 2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>RTT مرورگر</div><div class="v" id="st-rtt">— ms</div></div>
+      <div class="info"><div class="k"><svg viewBox="0 0 24 24" fill="none"><path d="M12 2a10 10 0 100 20 10 10 0 000-20zM2 12h20" stroke="currentColor" stroke-width="2"/></svg>نسخه IP</div><div class="v" id="st-ipver">—</div></div>
+      <div class="info"><div class="k"><svg viewBox="0 0 24 24" fill="none"><path d="M20 12V8a2 2 0 00-2-2H6a2 2 0 00-2 2v8a2 2 0 002 2h8M18 16l2 2 4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>حالت ذخیره داده</div><div class="v" id="st-save">—</div></div>
+    </div>
+  </div>
+
+  <!-- ===== Network info ===== -->
+  <div class="sec">
+    <div class="sec-title"><span class="bar"></span> اطلاعات شبکه و موقعیت <small>بر اساس آی‌پی عمومی</small></div>
+    <div class="grid">
+      <div class="info"><div class="k"><svg viewBox="0 0 24 24" fill="none"><path d="M12 2a8 8 0 100 16 8 8 0 000-16zM2 12h20M12 2c2.5 2.7 2.5 17.3 0 20M12 2c-2.5 2.7-2.5 17.3 0 20" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>آی‌پی عمومی</div><div class="v small" id="nw-ip">در حال دریافت…</div><div class="sub" id="nw-ip-sub"></div></div>
+      <div class="info"><div class="k"><svg viewBox="0 0 24 24" fill="none"><path d="M3 21h18M5 21V8l7-4 7 4v13M9 21v-5h6v5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>کشور / شهر</div><div class="v" id="nw-loc">—</div><div class="sub" id="nw-region"></div></div>
+      <div class="info"><div class="k"><svg viewBox="0 0 24 24" fill="none"><path d="M4 4h16v6H4zM4 14h16v6H4zM8 7h.01M8 17h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>ارائه‌دهنده (ISP)</div><div class="v small" id="nw-isp">—</div><div class="sub" id="nw-asn"></div></div>
+      <div class="info"><div class="k"><svg viewBox="0 0 24 24" fill="none"><path d="M21 10c0 7-9 12-9 12s-9-5-9-12a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3" stroke="currentColor" stroke-width="2"/></svg>موقعیت جغرافیایی</div><div class="v small" id="nw-coord">—</div><div class="sub" id="nw-tz"></div></div>
+      <div class="info"><div class="k"><svg viewBox="0 0 24 24" fill="none"><path d="M16 3h5v5M21 3l-7 7M8 21H3v-5M3 21l7-7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>نوع ارتباط</div><div class="v" id="nw-type">—</div><div class="sub" id="nw-org"></div></div>
+      <div class="info"><div class="k"><svg viewBox="0 0 24 24" fill="none"><path d="M3 9l9-6 9 6v11a1 1 0 01-1 1H4a1 1 0 01-1-1z M9 21V12h6v9" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>دامنه میزبان</div><div class="v small" id="nw-host">—</div><div class="sub" id="nw-domain"></div></div>
+    </div>
+  </div>
+
+  <!-- ===== Device info ===== -->
+  <div class="sec">
+    <div class="sec-title"><span class="bar"></span> اطلاعات دستگاه و مرورگر <small>داده‌های محلی شما</small></div>
+    <div class="grid">
+      <div class="info"><div class="k"><svg viewBox="0 0 24 24" fill="none"><rect x="2" y="4" width="20" height="14" rx="2" stroke="currentColor" stroke-width="2"/><path d="M8 21h8M12 18v3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>سیستم‌عامل</div><div class="v" id="dv-os">—</div></div>
+      <div class="info"><div class="k"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="2"/><path d="M12 17V9m0 0a3 3 0 100-2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>مرورگر</div><div class="v" id="dv-browser">—</div></div>
+      <div class="info"><div class="k"><svg viewBox="0 0 24 24" fill="none"><rect x="4" y="4" width="16" height="16" rx="2" stroke="currentColor" stroke-width="2"/><path d="M9 9h6v6H9z" stroke="currentColor" stroke-width="2"/></svg>پردازنده (هسته‌ها)</div><div class="v" id="dv-cpu">—</div></div>
+      <div class="info"><div class="k"><svg viewBox="0 0 24 24" fill="none"><rect x="3" y="6" width="18" height="12" rx="2" stroke="currentColor" stroke-width="2"/><path d="M7 10v4M11 10v4M15 10v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>حافظه RAM تقریبی</div><div class="v" id="dv-ram">—</div></div>
+      <div class="info"><div class="k"><svg viewBox="0 0 24 24" fill="none"><rect x="2" y="3" width="20" height="14" rx="2" stroke="currentColor" stroke-width="2"/><path d="M8 21h8M12 17v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>صفحه نمایش</div><div class="v" id="dv-screen">—</div><div class="sub" id="dv-dpr"></div></div>
+      <div class="info"><div class="k"><svg viewBox="0 0 24 24" fill="none"><path d="M3 3h18v18H3z M3 9h18M9 21V9" stroke="currentColor" stroke-width="2"/></svg>پردازنده گرافیکی (GPU)</div><div class="v small" id="dv-gpu">—</div></div>
+      <div class="info"><div class="k"><svg viewBox="0 0 24 24" fill="none"><path d="M12 3a9 9 0 109 9M12 3a9 9 0 019 9H12V3z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>عمق رنگ</div><div class="v" id="dv-color">—</div></div>
+      <div class="info"><div class="k"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/><path d="M12 7v5l3 2" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>منطقه زمانی</div><div class="v small" id="dv-tz">—</div></div>
+      <div class="info"><div class="k"><svg viewBox="0 0 24 24" fill="none"><path d="M3 5h18M3 12h18M3 19h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>زبان مرورگر</div><div class="v" id="dv-lang">—</div></div>
+      <div class="info"><div class="k"><svg viewBox="0 0 24 24" fill="none"><rect x="2" y="7" width="18" height="10" rx="2" stroke="currentColor" stroke-width="2"/><path d="M22 11v2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>وضعیت باتری</div><div class="v" id="dv-battery">—</div></div>
+      <div class="info"><div class="k"><svg viewBox="0 0 24 24" fill="none"><rect x="5" y="2" width="14" height="20" rx="2" stroke="currentColor" stroke-width="2"/><path d="M12 18h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>نوع دستگاه</div><div class="v" id="dv-touch">—</div></div>
+      <div class="info"><div class="k"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="2"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 11-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 11-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 112.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 112.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z" stroke="currentColor" stroke-width="1.5"/></svg>حریم خصوصی (DNT)</div><div class="v" id="dv-dnt">—</div></div>
+    </div>
+  </div>
+
+  <!-- ===== Security / leaks ===== -->
+  <div class="sec">
+    <div class="sec-title"><span class="bar"></span> امنیت و بررسی نشت اطلاعات <small>تحلیل هوشمند حریم خصوصی</small></div>
+    <div class="leak-grid">
+      <div class="leak" id="leak-vpn">
+        <div class="radar"></div>
+        <div class="head"><span class="badge"><svg viewBox="0 0 24 24" fill="none" style="color:#b061ff"><path d="M12 2l8 4v6c0 5-3.5 8-8 10-4.5-2-8-5-8-10V6l8-4z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 12l2 2 4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><div><h4>تشخیص VPN / پروکسی</h4><div class="desc">بررسی چندلایه‌ای نشانه‌های واسط</div></div></div>
+        <span class="state s-idle"><span class="dot"></span>در انتظار بررسی</span>
+        <div class="detail" id="vpn-detail"></div>
+      </div>
+      <div class="leak" id="leak-ip">
+        <div class="head"><span class="badge"><svg viewBox="0 0 24 24" fill="none" style="color:#22e3ff"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/><path d="M3 12h18M12 3a14 14 0 010 18M12 3a14 14 0 000 18" stroke="currentColor" stroke-width="2"/></svg></span><div><h4>نشت آی‌پی (WebRTC)</h4><div class="desc">افشای آی‌پی واقعی از طریق WebRTC</div></div></div>
+        <span class="state s-idle"><span class="dot"></span>در انتظار بررسی</span>
+        <div class="detail" id="ip-detail"></div>
+      </div>
+      <div class="leak" id="leak-dns">
+        <div class="head"><span class="badge"><svg viewBox="0 0 24 24" fill="none" style="color:#1fe0a4"><path d="M5 12a7 7 0 0114 0M2 8a11 11 0 0120 0M8.5 16a3.5 3.5 0 017 0" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span><div><h4>نشت DNS</h4><div class="desc">شناسایی سرورهای نام‌گذاری</div></div></div>
+        <span class="state s-idle"><span class="dot"></span>در انتظار بررسی</span>
+        <div class="detail" id="dns-detail"></div>
+      </div>
+      <div class="leak" id="leak-tz">
+        <div class="head"><span class="badge"><svg viewBox="0 0 24 24" fill="none" style="color:#ffd23f"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/><path d="M12 7v5l3 2" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><div><h4>تطابق منطقه زمانی</h4><div class="desc">مقایسه زمان مرورگر با موقعیت آی‌پی</div></div></div>
+        <span class="state s-idle"><span class="dot"></span>در انتظار بررسی</span>
+        <div class="detail" id="tz-detail"></div>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    ساخته‌شده با ♥ — تمامی آزمایش‌ها مستقیماً در مرورگر شما انجام می‌شوند و هیچ داده‌ای ذخیره نمی‌گردد.<br/>
+    تست سرعت از سرورهای <a href="https://speed.cloudflare.com" target="_blank" rel="noopener">Cloudflare</a> و اطلاعات موقعیتی از <a href="https://ipwho.is" target="_blank" rel="noopener">ipwho.is</a> دریافت می‌شود.
+  </footer>
+</div>
+
+<script>
+/* ============================================================ Utilities */
+const $=id=>document.getElementById(id);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const fa=s=>String(s).replace(/[0-9]/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d]);
+function fmt(n,d=1){ if(n==null||isNaN(n))return '—'; return fa(n>=100?Math.round(n):n.toFixed(d)); }
+function setVal(id,v,flash=true){ const e=$(id); if(!e)return; e.textContent=v; if(flash){e.classList.remove('flash');void e.offsetWidth;e.classList.add('flash');} }
+
+/* Clock */
+function tickClock(){ const d=new Date(); $('clock').textContent=fa([d.getHours(),d.getMinutes(),d.getSeconds()].map(x=>String(x).padStart(2,'0')).join(':')); }
+setInterval(tickClock,1000); tickClock();
+
+/* ============================================================ Background particles */
+(function(){
+  const c=$('bgCanvas'),ctx=c.getContext('2d'); let W,H,pts;
+  function resize(){ W=c.width=innerWidth; H=c.height=innerHeight; init(); }
+  function init(){ const n=Math.min(46,Math.floor(W*H/32000)); pts=Array.from({length:n},()=>({x:Math.random()*W,y:Math.random()*H,vx:(Math.random()-.5)*.35,vy:(Math.random()-.5)*.35})); }
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+    for(const p of pts){ p.x+=p.vx;p.y+=p.vy; if(p.x<0||p.x>W)p.vx*=-1; if(p.y<0||p.y>H)p.vy*=-1; }
+    for(let i=0;i<pts.length;i++) for(let j=i+1;j<pts.length;j++){ const a=pts[i],b=pts[j],dx=a.x-b.x,dy=a.y-b.y,dist=Math.hypot(dx,dy); if(dist<140){ ctx.strokeStyle='rgba(90,140,255,'+(0.14*(1-dist/140))+')'; ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke(); } }
+    for(const p of pts){ ctx.fillStyle='rgba(120,200,255,.7)'; ctx.beginPath();ctx.arc(p.x,p.y,1.6,0,7);ctx.fill(); }
+    requestAnimationFrame(draw);
+  }
+  addEventListener('resize',resize); resize();
+  if(!matchMedia('(prefers-reduced-motion:reduce)').matches) draw();
+})();
+
+/* ============================================================ Speed chart */
+const chart=(function(){
+  const cv=$('speedChart'),ctx=cv.getContext('2d');
+  let W,H,dpr=window.devicePixelRatio||1;
+  const series={ dl:{data:[],color:'#22e3ff'}, ul:{data:[],color:'#b061ff'}, pg:{data:[],color:'#1fe0a4'} };
+  function resize(){ const r=cv.getBoundingClientRect(); W=r.width;H=r.height; cv.width=W*dpr;cv.height=H*dpr; ctx.setTransform(dpr,0,0,dpr,0,0); draw(); }
+  function clearAll(){ series.dl.data=[];series.ul.data=[];series.pg.data=[];draw(); }
+  function push(name,v){ series[name].data.push(v); if(series[name].data.length>180) series[name].data.shift(); draw(); }
+  function smooth(arr){ const out=[]; for(let i=0;i<arr.length;i++){ const w=arr.slice(Math.max(0,i-3),i+1); out.push(w.reduce((a,b)=>a+b,0)/w.length);} return out; }
+  function drawLine(arr,color,filled){
+    if(arr.length<2)return;
+    const max=Math.max(1,...arr);
+    const pad=6;
+    ctx.strokeStyle=color;ctx.lineWidth=2;ctx.lineJoin='round';ctx.lineCap='round';
+    if(filled){ ctx.beginPath(); ctx.moveTo(pad,H); }
+    ctx.beginPath();
+    arr.forEach((v,i)=>{
+      const x=pad+(i/(arr.length-1))*(W-2*pad);
+      const y=H-pad-(v/max)*(H-2*pad);
+      i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+    });
+    if(filled){ ctx.lineTo(W-pad,H);ctx.closePath(); const g=ctx.createLinearGradient(0,0,0,H); g.addColorStop(0,color+'55');g.addColorStop(1,color+'00'); ctx.fillStyle=g;ctx.fill(); ctx.beginPath(); arr.forEach((v,i)=>{ const x=pad+(i/(arr.length-1))*(W-2*pad); const y=H-pad-(v/max)*(H-2*pad); i===0?ctx.moveTo(x,y):ctx.lineTo(x,y); }); ctx.strokeStyle=color;ctx.stroke(); }
+    else ctx.stroke();
+  }
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+    // grid lines
+    ctx.strokeStyle='rgba(255,255,255,.05)';ctx.lineWidth=1;
+    for(let i=1;i<4;i++){ const y=(H/4)*i; ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke(); }
+    const dlS=smooth(series.dl.data),ulS=smooth(series.ul.data),pgS=smooth(series.pg.data);
+    drawLine(dlS,'#22e3ff',true);
+    drawLine(ulS,'#b061ff',false);
+    drawLine(pgS,'#1fe0a4',false);
+  }
+  addEventListener('resize',resize); resize();
+  return {clearAll,push,resize};
+})();
+
+/* ============================================================ Gauge */
+const CX=150,CY=150,R=118,START=-135,SWEEP=270;
+function polar(cx,cy,r,deg){ const a=(deg-90)*Math.PI/180; return {x:cx+r*Math.cos(a),y:cy+r*Math.sin(a)}; }
+function arcPath(cx,cy,r,a0,a1){
+  const s=polar(cx,cy,r,a0),e=polar(cx,cy,r,a1);
+  const large=(a1-a0)<=180?0:1;
+  return `M ${s.x} ${s.y} A ${r} ${r} 0 ${large} 1 ${e.x} ${e.y}`;
+}
+function niceMax(v){ if(v<=0)return 10; const steps=[1,1.2,1.5,2,2.5,3,4,5,6,8,10]; const mag=Math.pow(10,Math.floor(Math.log10(v))); const norm=v/mag; for(const s of steps) if(s*mag>=v*1.12) return s*mag; return 10*mag; }
+
+class Gauge{
+  constructor(stage,opts){ this.stage=stage;this.opts=opts;this.max=opts.max;this.isPing=opts.ping;this.value=0;this.cur=0;this.build(); }
+  build(){
+    const ns='http://www.w3.org/2000/svg';
+    const svg=document.createElementNS(ns,'svg'); svg.setAttribute('viewBox','0 0 300 300');
+    const defs=document.createElementNS(ns,'defs');
+    const gradId='g'+Math.random().toString(36).slice(2,7);
+    defs.innerHTML='<linearGradient id="'+gradId+'" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="'+this.opts.c1+'"/><stop offset="1" stop-color="'+this.opts.c2+'"/></linearGradient><filter id="glow-'+gradId+'" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>';
+    svg.appendChild(defs);
+    const track=document.createElementNS(ns,'path');
+    track.setAttribute('d',arcPath(CX,CY,R,START,START+SWEEP));
+    track.setAttribute('fill','none');track.setAttribute('stroke','rgba(255,255,255,.07)');
+    track.setAttribute('stroke-width','12');track.setAttribute('stroke-linecap','round');
+    svg.appendChild(track);
+    // danger zone arc for ping (last 30%)
+    if(this.isPing){
+      const dz=document.createElementNS(ns,'path');
+      dz.setAttribute('d',arcPath(CX,CY,R,START+SWEEP*0.7,START+SWEEP));
+      dz.setAttribute('fill','none');dz.setAttribute('stroke','rgba(255,77,109,.18)');
+      dz.setAttribute('stroke-width','12');dz.setAttribute('stroke-linecap','round');
+      svg.appendChild(dz);
+    }
+    this.tickGroup=document.createElementNS(ns,'g'); svg.appendChild(this.tickGroup);
+    this.progress=document.createElementNS(ns,'path');
+    this.progress.setAttribute('fill','none'); this.progress.setAttribute('stroke','url(#'+gradId+')');
+    this.progress.setAttribute('stroke-width','12'); this.progress.setAttribute('stroke-linecap','round');
+    this.progress.setAttribute('filter','url(#glow-'+gradId+')');
+    svg.appendChild(this.progress);
+    this.needle=document.createElementNS(ns,'g');
+    this.needle.innerHTML='<line x1="'+CX+'" y1="'+CY+'" x2="'+CX+'" y2="'+(CY-R+22)+'" stroke="'+this.opts.c2+'" stroke-width="3.2" stroke-linecap="round" filter="url(#glow-'+gradId+')"/><polygon points="'+(CX-5)+','+(CY+18)+' '+(CX+5)+','+(CY+18)+' '+CX+','+(CY-R+30)+'" fill="'+this.opts.c2+'" opacity=".25"/><circle cx="'+CX+'" cy="'+CY+'" r="10" fill="#0a1024" stroke="'+this.opts.c1+'" stroke-width="2.5"/><circle cx="'+CX+'" cy="'+CY+'" r="3.5" fill="'+this.opts.c1+'"/>';
+    svg.appendChild(this.needle);
+    this.labels=document.createElementNS(ns,'g'); svg.appendChild(this.labels);
+    this.stage.appendChild(svg);
+    this.readout=document.createElement('div');
+    this.readout.className='gauge-readout';
+    this.readout.innerHTML='<div class="val" data-v="0">۰</div><div class="unit">'+this.opts.unit+'</div><div class="grade"></div>';
+    this.stage.appendChild(this.readout);
+    this.valEl=this.readout.querySelector('.val');
+    this.gradeEl=this.readout.querySelector('.grade');
+    this.drawScale(); this.render();
+  }
+  drawScale(){
+    this.tickGroup.innerHTML=''; this.labels.innerHTML='';
+    const ns='http://www.w3.org/2000/svg'; const major=10,minor=5;
+    for(let i=0;i<=major;i++){
+      const f=i/major; const a=START+f*SWEEP;
+      const p1=polar(CX,CY,R-2,a),p2=polar(CX,CY,R-12,a);
+      const ln=document.createElementNS(ns,'line');
+      ln.setAttribute('x1',p1.x);ln.setAttribute('y1',p1.y);ln.setAttribute('x2',p2.x);ln.setAttribute('y2',p2.y);
+      ln.setAttribute('stroke','rgba(255,255,255,.35)');ln.setAttribute('stroke-width','2');
+      this.tickGroup.appendChild(ln);
+      const lp=polar(CX,CY,R-30,a);
+      const t=document.createElementNS(ns,'text');
+      t.setAttribute('x',lp.x);t.setAttribute('y',lp.y);t.setAttribute('text-anchor','middle');
+      t.setAttribute('dominant-baseline','middle');
+      t.setAttribute('fill','rgba(255,255,255,.32)');t.setAttribute('font-size','11');t.setAttribute('font-family','Vazirmatn');
+      const lab=this.isPing? fa(Math.round(f*this.max)) : (i%2===0?fa(Math.round(f*this.max)):'');
+      t.textContent=lab; this.labels.appendChild(t);
+      if(i<major){ for(let j=1;j<minor;j++){ const ff=f+j/(major*minor); const aa=START+ff*SWEEP; const mp1=polar(CX,CY,R-2,aa),mp2=polar(CX,CY,R-8,aa); const ml=document.createElementNS(ns,'line'); ml.setAttribute('x1',mp1.x);ml.setAttribute('y1',mp1.y);ml.setAttribute('x2',mp2.x);ml.setAttribute('y2',mp2.y); ml.setAttribute('stroke','rgba(255,255,255,.13)');ml.setAttribute('stroke-width','1'); this.tickGroup.appendChild(ml); } }
+    }
+  }
+  angleFor(v){ const f=Math.max(0,Math.min(1,v/this.max)); return START+f*SWEEP; }
+  render(){
+    const a=this.angleFor(this.cur);
+    this.progress.setAttribute('d',arcPath(CX,CY,R,START,a));
+    this.needle.setAttribute('transform','rotate('+a+' '+CX+' '+CY+')');
+    const disp=this.opts.ping?Math.round(this.cur):this.cur;
+    this.valEl.textContent=this.opts.ping?fa(Math.round(disp)):(this.cur>=100?fa(Math.round(disp)):fa(disp.toFixed(1)));
+    this.valEl.dataset.v=disp;
+  }
+  setGrade(text,color){ if(this.gradeEl){this.gradeEl.textContent=text; this.gradeEl.style.color=color;} }
+  set(v){ this.value=v; if(!this.isPing && v>this.max*0.9){ this.max=niceMax(v); this.drawScale(); } this.cur=v; this.render(); }
+  reset(){ this.value=0;this.cur=0;this.max=this.opts.max;this.drawScale();this.render(); this.setGrade('',''); }
+  animateTo(target,dur=700){
+    const from=this.cur,start=performance.now();
+    const step=now=>{ const t=Math.min(1,(now-start)/dur); const e=1-Math.pow(1-t,3); this.cur=from+(target-from)*e; if(!this.isPing && this.cur>this.max*0.9){ this.max=niceMax(this.cur); this.drawScale(); } this.render(); if(t<1) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  }
+}
+
+const dlGauge=new Gauge($('stage-dl'),{max:120,c1:'#22e3ff',c2:'#3b6bff',unit:'Mbps'});
+const ulGauge=new Gauge($('stage-ul'),{max:60,c1:'#b061ff',c2:'#ff5db1',unit:'Mbps'});
+const pgGauge=new Gauge($('stage-pg'),{max:150,c1:'#1fe0a4',c2:'#19d3c5',unit:'ms',ping:true});
+
+/* ============================================================ Status */
+function setStatus(text,busy){ $('statusText').textContent=text; $('status').classList.toggle('busy',!!busy); $('progress').classList.toggle('show',!!busy); }
+
+/* ============================================================ Speed test */
+const CF_DOWN='https://speed.cloudflare.com/__down?bytes=';
+const CF_UP='https://speed.cloudflare.com/__up';
+let finalResults={ping:0,jitter:0,loss:0,dl:0,ul:0};
+
+async function testPing(){
+  setStatus('در حال اندازه‌گیری پینگ و نوسان…',true);
+  const samples=[]; let lost=0,total=20;
+  for(let i=0;i<total;i++){
+    const t0=performance.now(); let ok=true;
+    try{ const res=await fetch(CF_DOWN+'0&_='+Math.random(),{cache:'no-store'}); if(!res.ok)ok=false; }
+    catch(e){ ok=false; }
+    const dt=performance.now()-t0;
+    if(!ok||dt>3000){ lost++; } else { samples.push(dt); pgGauge.set(dt); chart.push('pg',dt); }
+    await sleep(55);
+  }
+  const sorted=[...samples].sort((a,b)=>a-b).slice(1,-1);
+  const ping=sorted.length?sorted.reduce((a,b)=>a+b,0)/sorted.length:0;
+  let jit=0; for(let i=1;i<sorted.length;i++) jit+=Math.abs(sorted[i]-sorted[i-1]); jit/=(sorted.length-1||1);
+  const lossPct=total?(lost/total*100):0;
+  pgGauge.animateTo(ping,600);
+  setVal('st-jitter',fmt(jit)+' ms');
+  finalResults.ping=ping; finalResults.jitter=jit; finalResults.loss=lossPct;
+  return {ping,jitter,loss:lossPct};
+}
+
+async function testDownload(){
+  setStatus('در حال تست سرعت دانلود…',true);
+  const sizes=[10000000,26000000,52000000]; let result=0;
+  for(const bytes of sizes){
+    const t0=performance.now();
+    const res=await fetch(CF_DOWN+bytes+'&_='+Math.random(),{cache:'no-store'});
+    const reader=res.body.getReader(); let got=0; let lastPush=0;
+    while(true){
+      const {done,value}=await reader.read(); if(done)break;
+      got+=value.length; const el=(performance.now()-t0)/1000;
+      if(el>0.05){ const sp=(got*8)/el/1e6; dlGauge.set(sp); if(performance.now()-lastPush>120){ chart.push('dl',sp); lastPush=performance.now(); } }
+    }
+    const el=(performance.now()-t0)/1000; const sp=(bytes*8)/el/1e6; result=Math.max(result,sp);
+  }
+  dlGauge.animateTo(result,700); chart.push('dl',result);
+  setVal('st-ipver',ipVersionLabel());
+  finalResults.dl=result; return result;
+}
+
+async function testUpload(){
+  setStatus('در حال تست سرعت آپلود…',true);
+  const sizes=[8000000,16000000,32000000]; let result=0;
+  for(const bytes of sizes){
+    const data=new Uint8Array(bytes);
+    const t0=performance.now();
+    await fetch(CF_UP,{method:'POST',body:data,cache:'no-store',headers:{'Content-Type':'application/octet-stream'}});
+    const el=(performance.now()-t0)/1000; const sp=(bytes*8)/el/1e6;
+    result=Math.max(result,sp); ulGauge.animateTo(sp,500); chart.push('ul',sp);
+  }
+  ulGauge.animateTo(result,700); chart.push('ul',result);
+  finalResults.ul=result; return result;
+}
+
+function ipVersionLabel(){ return window.__pubIP?(window.__pubIP.includes(':')?'IPv6':'IPv4'):'—'; }
+
+/* ============================================================ Quality grade */
+function computeGrade(){
+  const r=finalResults;
+  let score=0;
+  // download score (max 40)
+  score += Math.min(40, r.dl/2);
+  // upload (max 20)
+  score += Math.min(20, r.ul/1.5);
+  // ping (max 25): <30=25, <70=18, <120=10, else 4
+  score += r.ping<30?25:r.ping<70?18:r.ping<120?10:4;
+  // jitter (max 8)
+  score += Math.min(8, Math.max(0, 8 - r.jitter/3));
+  // loss (max 7): 0 loss =7
+  score += r.loss<0.5?7:r.loss<2?4:0;
+  score=Math.round(Math.max(0,Math.min(100,score)));
+  let letter,color,cls,label;
+  if(score>=80){letter='A';color='var(--green)';cls='g-ok';label='عالی';}
+  else if(score>=65){letter='B';color='var(--cyan)';cls='g-ok';label='خوب';}
+  else if(score>=50){letter='C';color='var(--yellow)';cls='g-warn';label='متوسط';}
+  else if(score>=35){letter='D';color='var(--orange)';cls='g-warn';label='ضعیف';}
+  else {letter='F';color='var(--red)';cls='g-bad';label='بسیار ضعیف';}
+  $('qualitySec').style.display='block';
+  const badge=$('qg-badge'); badge.textContent=fa(letter); badge.className='badge '+cls;
+  $('qg-label').textContent='نمره کیفیت: '+fa(score)+' از ۱۰۰ ('+label+')';
+  setVal('q-dl',fmt(r.dl),false); setVal('q-ul',fmt(r.ul),false);
+  setVal('q-pg',fa(Math.round(r.ping)),false); setVal('q-jt',fmt(r.jitter),false);
+  setVal('q-loss',fmt(r.loss),false);
+  // grade labels under gauges
+  const dlG = r.dl>=50?'عالی':r.dl>=20?'خوب':r.dl>=5?'متوسط':'کند';
+  const ulG = r.ul>=25?'عالی':r.ul>=10?'خوب':r.ul>=3?'متوسط':'کند';
+  const pgG = r.ping<30?'عالی':r.ping<70?'خوب':r.ping<120?'متوسط':'کند';
+  dlGauge.setGrade(dlG, r.dl>=20?'#1fe0a4':r.dl>=5?'#ffd23f':'#ff4d6d');
+  ulGauge.setGrade(ulG, r.ul>=10?'#1fe0a4':r.ul>=3?'#ffd23f':'#ff4d6d');
+  pgGauge.setGrade(pgG, r.ping<70?'#1fe0a4':r.ping<120?'#ffd23f':'#ff4d6d');
+}
+
+/* ============================================================ Device / connection info */
+function detectOS(){
+  const ua=navigator.userAgent,uaData=navigator.userAgentData;
+  if(uaData&&uaData.platform) return uaData.platform+' '+(uaData.platformVersion?('('+uaData.platformVersion.split('.')[0]+')'):'');
+  if(/Windows NT 10/.test(ua))return 'ویندوز ۱۰/۱۱';
+  if(/Windows NT 6\.3/.test(ua))return 'ویندوز ۸.۱';
+  if(/Windows NT 6\.2/.test(ua))return 'ویندوز ۸';
+  if(/Windows NT 6\.1/.test(ua))return 'ویندوز ۷';
+  if(/Windows/.test(ua))return 'ویندوز';
+  if(/Android (\d+)/.test(ua))return 'اندروید '+fa(RegExp.$1);
+  if(/Android/.test(ua))return 'اندروید';
+  if(/(iPhone|iPad|iPod)/.test(ua))return 'iOS';
+  if(/Mac OS X (\d+)[_\.](\d+)/.test(ua))return 'macOS '+fa(RegExp.$1)+'.'+fa(RegExp.$2);
+  if(/Mac OS X/.test(ua))return 'macOS';
+  if(/CrOS/.test(ua))return 'ChromeOS';
+  if(/Linux/.test(ua))return 'لینوکس';
+  return navigator.platform||'نامشخص';
+}
+function detectBrowser(){
+  const ua=navigator.userAgent,uaData=navigator.userAgentData;
+  let name='مرورگر ناشناخته',ver='';
+  if(uaData&&uaData.brands&&uaData.brands.length){ const b=uaData.brands.filter(x=>!/Not/i.test(x.brand)).pop(); if(b){name=b.brand;ver=b.version;} }
+  if(/Edg\/(\d+)/.test(ua))return 'Edge '+fa(RegExp.$1);
+  if(/OPR\/(\d+)/.test(ua)||/Opera/.test(ua))return 'Opera'+(/OPR\/(\d+)/.test(ua)?' '+fa(RegExp.$1):'');
+  if(/SamsungBrowser\/(\d+)/.test(ua))return 'Samsung Internet '+fa(RegExp.$1);
+  if(/Firefox\/(\d+)/.test(ua))return 'Firefox '+fa(RegExp.$1);
+  if(/Chrome\/(\d+)/.test(ua))return 'Chrome '+fa(RegExp.$1);
+  if(/Version\/(\d+).*Safari/.test(ua))return 'Safari '+fa(RegExp.$1);
+  return name+(ver?' '+fa(ver):'');
+}
+function detectGPU(){
+  try{
+    const c=document.createElement('canvas').getContext('webgl')||document.createElement('canvas').getContext('experimental-webgl');
+    if(!c)return 'نامشخص';
+    const dbg=c.getExtension('WEBGL_debug_renderer_info');
+    let r=dbg?c.getParameter(dbg.UNMASKED_RENDERER_WEBGL):c.getParameter(c.RENDERER);
+    r=(r||'').replace(/ANGLE\s*\(/,'').replace(/\(.*\)/,'').replace(/Direct3D11.*/,'').replace(/\s+/g,' ').trim();
+    return r||'نامشخص';
+  }catch(e){return 'نامشخص';}
+}
+function detectDeviceType(){
+  if(navigator.userAgentData&&navigator.userAgentData.mobile)return 'موبایل';
+  if(/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent))return 'موبایل/تبلت';
+  if(matchMedia('(pointer:fine)').matches&&innerWidth>=1024)return 'دسکتاپ';
+  return 'تبلت/نامشخص';
+}
+function fillDeviceInfo(){
+  setVal('dv-os',detectOS(),false);
+  setVal('dv-browser',detectBrowser(),false);
+  setVal('dv-cpu',fa(navigator.hardwareConcurrency||'—')+' هسته',false);
+  const ram=navigator.deviceMemory? fa(navigator.deviceMemory)+' گیگابایت':'قابل تشخیص نیست';
+  setVal('dv-ram',ram,false);
+  const dpr=window.devicePixelRatio||1;
+  setVal('dv-screen',fa(screen.width)+'×'+fa(screen.height)+' پیکسل',false);
+  setVal('dv-dpr','نسبت پیکسل '+fa(dpr.toFixed(2)),false);
+  setVal('dv-gpu',detectGPU(),false);
+  setVal('dv-color',fa(screen.colorDepth)+' بیت',false);
+  setVal('dv-tz',Intl.DateTimeFormat().resolvedOptions().timeZone||'—',false);
+  const lang=navigator.language||navigator.languages?.[0]||'—';
+  setVal('dv-lang',lang,false);
+  setVal('dv-touch',detectDeviceType(),false);
+  setVal('dv-dnt',(navigator.doNotTrack==='1'||window.doNotTrack==='1')?'فعال':'غیرفعال',false);
+  if(navigator.getBattery){ navigator.getBattery().then(b=>{ const upd=()=>setVal('dv-battery',fa(Math.round(b.level*100))+'٪ '+(b.charging?'(شارژ)':'(باتری)'),false); upd(); b.addEventListener('levelchange',upd); b.addEventListener('chargingchange',upd); }).catch(()=>setVal('dv-battery','نامشخص',false)); }
+  else setVal('dv-battery','پشتیبانی نمی‌شود',false);
+}
+function fillConnectionInfo(){
+  const c=navigator.connection||navigator.mozConnection||navigator.webkitConnection;
+  const et={ 'slow-2g':'بسیار کند (2G)','2g':'کند (2G)','3g':'متوسط (3G)','4g':'عالی (4G/بالا)' };
+  if(!c){ setVal('st-etype','غیر قابل تشخیص',false); setVal('st-downlink','—',false); setVal('st-rtt','—',false); setVal('st-save','—',false); setVal('nw-type','نامشخص',false); return; }
+  setVal('st-etype',et[c.effectiveType]||c.effectiveType||'نامشخص',false);
+  setVal('st-downlink',c.downlink!=null?fa(c.downlink)+' Mbps':'—',false);
+  setVal('st-rtt',c.rtt!=null?fa(c.rtt)+' ms':'—',false);
+  setVal('st-save',c.saveData?'فعال':'غیرفعال',false);
+  let typeLabel='نامشخص';
+  if(c.type==='wifi')typeLabel='وای‌فای (WiFi)';
+  else if(c.type==='ethernet')typeLabel='کابل (اترنت)';
+  else if(c.type==='cellular')typeLabel='موبایل (سلولی)';
+  else if(c.type==='bluetooth')typeLabel='بلوتوث';
+  else if(c.type)typeLabel=c.type;
+  setVal('nw-type',typeLabel,false);
+  c.addEventListener&&c.addEventListener('change',fillConnectionInfo);
+}
+
+/* ============================================================ IP / Geo */
+let ipInfo=null;
+async function fillIpInfo(){
+  try{
+    const r=await fetch('https://ipwho.is/?fields=success,message,ip,type,country_code,country,region,city,latitude,longitude,connection,timezone');
+    const j=await r.json();
+    if(!j.success) throw new Error(j.message||'خطا');
+    ipInfo=j; window.__pubIP=j.ip;
+    const flag=j.country_code?flagEmoji(j.country_code):'';
+    setVal('nw-ip',j.ip); setVal('nw-ip-sub',j.type?(j.type.toUpperCase()):'');
+    setVal('nw-loc',flag+' '+(j.country||'—'));
+    setVal('nw-region',[j.city,j.region].filter(Boolean).join('، ')||'—');
+    setVal('nw-isp',j.connection?.isp||j.connection?.org||'—');
+    setVal('nw-asn',j.connection?.asn?('ASN: '+fa(j.connection.asn)):'');
+    setVal('nw-coord',[j.latitude,j.longitude].filter(x=>x!=null&&x!==0).map(x=>x.toFixed(2)).join('، ')||'—');
+    setVal('nw-tz','منطقه: '+(j.timezone?.id||'—'));
+    setVal('nw-org',j.connection?.org||'—');
+    setVal('nw-host',j.connection?.domain||'—');
+    setVal('nw-domain','');
+    setVal('st-ipver',j.type?(j.type.toUpperCase()):'—');
+  }catch(e){ setVal('nw-ip','دریافت ناموفق بود'); setVal('nw-ip-sub','ممکن است نیاز به اتصال اینترنت باشد'); }
+}
+function flagEmoji(cc){ if(!cc||cc.length!==2)return''; return String.fromCodePoint(...[...cc.toUpperCase()].map(c=>0x1F1E6+c.charCodeAt(0)-65)); }
+
+/* ============================================================ WebRTC IP leak */
+function getWebRTCIPs(){
+  return new Promise(resolve=>{
+    const ips=new Set(); let pc;
+    try{ pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'}]}); }
+    catch(e){ resolve([]); return; }
+    pc.createDataChannel&&pc.createDataChannel('x');
+    let done=false;
+    const finish=()=>{ if(done)return; done=true; try{pc.close();}catch(e){} resolve([...ips]); };
+    pc.onicecandidate=e=>{
+      if(!e.candidate){ finish(); return; }
+      const cand=e.candidate.candidate||'';
+      let m=cand.match(/(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})/); if(m) ips.add(m[1]);
+      m=cand.match(/([0-9a-fA-F]{1,4}:[0-9a-fA-F:]+)/); if(m&&!/::ffff:/.test(m[1])&&!m[1].endsWith(':')) ips.add(m[1]);
+      const parts=cand.split(' '); if(parts.length>4&&!m) ips.add(parts[4]);
+    };
+    pc.createOffer().then(o=>pc.setLocalDescription(o)).catch(finish);
+    setTimeout(finish,3500);
+  });
+}
+function isPrivateIP(ip){ return /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|127\.|169\.254\.|0\.|::1|fe80:|fc00:|fd)/i.test(ip)||/\.local$/i.test(ip); }
+
+async function checkIPLeak(){
+  const el=$('leak-ip');
+  el.querySelector('.state').className='state s-warn';
+  el.querySelector('.state').innerHTML='<span class="dot"></span>در حال بررسی…';
+  const ips=await getWebRTCIPs();
+  const priv=ips.filter(isPrivateIP);
+  const pub=ips.filter(ip=>!isPrivateIP(ip));
+  let html='';
+  if(priv.length) html+='<div class="row"><span>آی‌پی محلی افشاشده</span><span>'+priv.map(fa).join('<br>')+'</span></div>';
+  if(pub.length) html+='<div class="row"><span>آی‌پی عمومی WebRTC</span><span>'+pub.map(fa).join('<br>')+'</span></div>';
+  if(!ips.length) html+='<div class="row"><span>وضعیت</span><span>هیچ آی‌پی‌ای شناسایی نشد</span></div>';
+  $('ip-detail').innerHTML=html;
+  const realIP=window.__pubIP; let leaked=false;
+  if(pub.length&&realIP&&!pub.includes(realIP)){ leaked=true; }
+  const st=el.querySelector('.state');
+  if(leaked){ st.className='state s-bad'; st.innerHTML='<span class="dot"></span>نشت آی‌پی واقعی شناسایی شد'; }
+  else if(pub.length){ st.className='state s-warn'; st.innerHTML='<span class="dot"></span>آی‌پی عمومی قابل مشاهده است'; }
+  else{ st.className='state s-ok'; st.innerHTML='<span class="dot"></span>بدون نشت آی‌پی'; }
+  return {ips,priv,pub,leaked};
+}
+
+/* ============================================================ DNS leak */
+function loadImg(src){ return new Promise(res=>{ const i=new Image(); i.onload=i.onerror=()=>res(); i.src=src; }); }
+async function checkDNSLeak(){
+  const el=$('leak-dns');
+  el.querySelector('.state').className='state s-warn';
+  el.querySelector('.state').innerHTML='<span class="dot"></span>در حال بررسی…';
+  try{
+    const id=(await (await fetch('https://bash.ws/id',{cache:'no-store'})).text()).trim();
+    const probes=[]; for(let i=1;i<=10;i++) probes.push(loadImg('https://'+i+'-'+id+'.bash.ws/x.png?_='+Date.now()+'_'+i));
+    await Promise.race([Promise.all(probes),sleep(2500)]);
+    await sleep(1500);
+    let results;
+    try{ results=await (await fetch('https://bash.ws/dnsleak/test/'+id+'?json',{cache:'no-store'})).json(); }
+    catch(e){ throw new Error('CORS'); }
+    const arr=Array.isArray(results)?results:[];
+    const dns=arr.filter(x=>x&&x.type==='dns');
+    if(!dns.length){ $('dns-detail').innerHTML='<div class="row"><span>وضعیت</span><span>هیچ سرور DNS‌ای شناسایی نشد</span></div>'; el.querySelector('.state').className='state s-ok'; el.querySelector('.state').innerHTML='<span class="dot"></span>تست انجام شد'; return {dns:[]}; }
+    let html='<div class="row"><span>تعداد سرور DNS</span><span>'+fa(dns.length)+'</span></div>';
+    dns.slice(0,4).forEach(d=>{ const cc=d.country_code?flagEmoji(d.country_code)+' ':''; html+='<div class="row"><span>سرور</span><span>'+cc+fa(d.ip||'')+'</span></div>'; });
+    $('dns-detail').innerHTML=html;
+    const userCountry=ipInfo?.country_code;
+    const countries=[...new Set(dns.map(d=>d.country_code).filter(Boolean))];
+    const mismatch=userCountry&&countries.length&&!countries.includes(userCountry);
+    const st=el.querySelector('.state');
+    if(mismatch){ st.className='state s-bad'; st.innerHTML='<span class="dot"></span>احتمال نشت DNS'; }
+    else if(countries.length>2){ st.className='state s-warn'; st.innerHTML='<span class="dot"></span>چند سرور DNS متفاوت'; }
+    else{ st.className='state s-ok'; st.innerHTML='<span class="dot"></span>بدون نشت DNS'; }
+    return {dns,countries,mismatch};
+  }catch(e){
+    $('dns-detail').innerHTML='<div class="row"><span>وضعیت</span><span>تست DNS به‌دلیل محدودیت مرورگر انجام نشد</span></div><div class="row"><span>راه‌حل</span><span>از سایت dnsleaktest.com استفاده کنید</span></div>';
+    el.querySelector('.state').className='state s-warn';
+    el.querySelector('.state').innerHTML='<span class="dot"></span>قابل اجرا نیست';
+    return null;
+  }
+}
+
+/* ============================================================ Timezone */
+function countryToRegion(cc){
+  const map={IR:'Asia',US:'America',GB:'Europe',DE:'Europe',FR:'Europe',NL:'Europe',TR:'Asia',AE:'Asia',CA:'America',IN:'Asia',JP:'Asia',RU:'Europe',AU:'Australia'};
+  return map[cc]||'';
+}
+function checkTimezone(){
+  const el=$('leak-tz');
+  const browserTZ=Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const ipTZ=ipInfo?.timezone?.id; const ipCountry=ipInfo?.country_code;
+  let html='<div class="row"><span>منطقه زمانی مرورگر</span><span>'+(browserTZ||'—')+'</span></div>';
+  if(ipTZ) html+='<div class="row"><span>منطقه زمانی آی‌پی</span><span>'+ipTZ+'</span></div>';
+  $('tz-detail').innerHTML=html;
+  const st=el.querySelector('.state');
+  if(!ipTZ){ st.className='state s-idle'; st.innerHTML='<span class="dot"></span>اطلاعات ناکافی'; return {match:true}; }
+  const match = browserTZ===ipTZ || (browserTZ&&ipCountry&&browserTZ.split('/')[0]===countryToRegion(ipCountry));
+  if(match){ st.className='state s-ok'; st.innerHTML='<span class="dot"></span>تطابق دارد'; }
+  else{ st.className='state s-warn'; st.innerHTML='<span class="dot"></span>عدم تطابق'; }
+  return {match:!!match};
+}
+
+/* ============================================================ VPN / Proxy */
+async function checkVPN(webrtc){
+  const el=$('leak-vpn');
+  el.querySelector('.state').className='state s-warn';
+  el.querySelector('.state').innerHTML='<span class="dot"></span>در حال تحلیل…';
+  let score=0; const reasons=[];
+  const org=((ipInfo?.connection?.isp||'')+' '+(ipInfo?.connection?.org||'')+' '+(ipInfo?.connection?.domain||'')).toLowerCase();
+  const vpnWords=['vpn','proxy','hosting','host','data center','datacenter','server','ovh','digitalocean','linode','vultr','m247','leaseweb','amazon','aws','google cloud','microsoft','azure','hetzner','contabo','choopa','datacamp','privatelayer','tunnel','cloudflare','private internet','nord','express','surfshark','cyberghost','wireguard','openvpn','data','limited','llc'];
+  if(vpnWords.some(w=>org.includes(w))){ score+=1; reasons.push('ارائه‌دهنده با خدمات میزبانی/مرکز داده مرتبط است'); }
+  if(ipInfo?.timezone?.id){
+    const btz=Intl.DateTimeFormat().resolvedOptions().timeZone;
+    if(btz!==ipInfo.timezone.id && !(btz&&ipInfo.country_code&&btz.split('/')[0]===countryToRegion(ipInfo.country_code))){ score+=1; reasons.push('منطقه زمانی مرورگر با موقعیت آی‌پی هماهنگ نیست'); }
+  }
+  if(webrtc&&webrtc.pub.length&&window.__pubIP&&!webrtc.pub.includes(window.__pubIP)){ score+=2; reasons.push('آی‌پی عمومی WebRTC با آی‌پی خروجی متفاوت است'); }
+  const st=el.querySelector('.state');
+  let html='';
+  if(reasons.length) html+='<ul>'+reasons.map(r=>'<li>'+r+'</li>').join('')+'</ul>';
+  else html+='<div class="row"><span>وضعیت</span><span>هیچ نشانه‌ای یافت نشد</span></div>';
+  if(ipInfo?.connection?.isp) html='<div class="row"><span>ISP شناسایی‌شده</span><span>'+ipInfo.connection.isp+'</span></div>'+html;
+  $('vpn-detail').innerHTML=html;
+  const vpn=score>=2, proxied=score>=1;
+  if(vpn){ st.className='state s-bad'; st.innerHTML='<span class="dot"></span>استفاده از VPN/پروکسی محتمل است'; }
+  else if(proxied){ st.className='state s-warn'; st.innerHTML='<span class="dot"></span>نشانه‌های واسط وجود دارد'; }
+  else{ st.className='state s-ok'; st.innerHTML='<span class="dot"></span>اتصال مستقیم'; }
+  return {vpn,proxied,score};
+}
+
+/* ============================================================ Orchestrator */
+let running=false;
+async function runAll(){
+  if(running)return;
+  running=true;
+  const btn=$('startBtn'); btn.disabled=true; btn.classList.add('testing');
+  $('startLabel').textContent='در حال تست…';
+  dlGauge.reset(); ulGauge.reset(); pgGauge.reset();
+  chart.clearAll();
+  $('qualitySec').style.display='none';
+  setStatus('در حال آماده‌سازی…',true);
+  try{
+    if(!ipInfo) await fillIpInfo();
+    await sleep(150);
+    await testPing();
+    await sleep(200);
+    await testDownload();
+    await sleep(200);
+    await testUpload();
+    computeGrade();
+    setStatus('در حال تحلیل امنیت و نشت اطلاعات…',true);
+    const webrtc=await checkIPLeak();
+    await Promise.all([ checkDNSLeak(), Promise.resolve().then(()=>{ checkTimezone(); return checkVPN(webrtc); }) ]);
+    setStatus('تست تکمیل شد ✓',false);
+    $('startLabel').textContent='تست مجدد';
+    if(matchMedia('(prefers-reduced-motion:reduce)').matches===false) $('qualitySec').scrollIntoView({behavior:'smooth',block:'center'});
+  }catch(e){
+    setStatus('خطا: '+(e.message||'نامشخص')+' — اتصال اینترنت را بررسی کنید',false);
+    $('startLabel').textContent='تلاش مجدد';
+  }finally{
+    running=false; btn.disabled=false; btn.classList.remove('testing');
+  }
+}
+
+$('startBtn').addEventListener('click',runAll);
+fillDeviceInfo(); fillConnectionInfo(); fillIpInfo();
+</script>
+</body>
+</html>
